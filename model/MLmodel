@@ -1,0 +1,36 @@
+flavors:
+  python_function:
+    cloudpickle_version: 3.1.2
+    code: code
+    env:
+      conda: conda.yaml
+      virtualenv: python_env.yaml
+    loader_module: mlflow.pyfunc.model
+    python_model: python_model.pkl
+    python_version: 3.13.18
+    streamable: false
+is_signature_from_type_hint: false
+metadata:
+  entrenado_con: 2023-07 a 2025-12
+  version: 1.0.0
+mlflow_version: 3.18.0
+model_id: null
+model_size_bytes: 774250
+model_uuid: cf8a6c825e3a42e8872d140ffd70c0c7
+prompts: null
+saved_input_example_info:
+  artifact_path: input_example.json
+  pandas_orient: split
+  serving_input_path: serving_input_example.json
+  type: dataframe
+signature:
+  inputs: '[{"type": "double", "name": "Variaci\u00f3n hace 1 mes", "required": true},
+    {"type": "double", "name": "Variaci\u00f3n hace 2 meses", "required": true}, {"type":
+    "double", "name": "Variaci\u00f3n hace 3 meses", "required": true}, {"type": "long",
+    "name": "Mes del a\u00f1o", "required": true}, {"type": "string", "name": "Grupo",
+    "required": true}, {"type": "string", "name": "Familia", "required": true}, {"type":
+    "double", "name": "Promedio \u00faltimos 6 meses", "required": true}]'
+  outputs: '[{"type": "double", "name": "Pron\u00f3stico", "required": true}]'
+  params: null
+type_hint_from_example: false
+utc_time_created: '2026-12-02 17:05:21.694908'
