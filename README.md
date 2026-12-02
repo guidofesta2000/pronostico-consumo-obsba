@@ -17,5 +17,7 @@ Pronostica el consumo del mes siguiente de 591 insumos de consumo regular.
     python predecir_lote.py --historial historial_consumo.csv --mes 2026-07 --salida pronostico_2026-07.xlsx
 
 ## App
+Publicada en https://pronostico-consumo-obsba.streamlit.app/ (subir `historial_consumo.csv`, que no se incluye en el repositorio).
+
     streamlit run app.py
 En Streamlit Community Cloud: New app → este repositorio → `app.py`. En la configuración avanzada elegir Python 3.13.

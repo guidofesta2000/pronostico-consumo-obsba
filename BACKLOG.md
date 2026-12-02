@@ -15,5 +15,7 @@
 | Sprint 4 | 02/12 – 08/12 | Empaquetado MLflow, proceso por lotes con bitácora y app Streamlit    | 11            | Hecho     |
 | Sprint 4 | 02/12 – 08/12 | Monitoreo: evaluación en línea, desvíos y criterio de reentrenamiento | 12            | Hecho     |
 | Sprint 4 | 02/12 – 08/12 | Interpretación global y local                                         | 13            | Hecho     |
-| Sprint 4 | 02/12 – 08/12 | Publicar repositorio en GitHub y app en Streamlit Cloud               | 14            | Pendiente |
+| Sprint 4 | 02/12 – 08/12 | Publicar repositorio en GitHub y app en Streamlit Cloud               | 14            | Hecho     |
 | Sprint 4 | 02/12 – 08/12 | Informe y presentación                                                | –             | Pendiente |
+
+Seguimiento en GitHub: issues #1–#15 (un issue por tarea, un milestone por sprint) y tablero en GitHub Projects.
