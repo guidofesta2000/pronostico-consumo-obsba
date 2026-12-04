@@ -4,8 +4,10 @@
 # Aplica las mismas reglas que las secciones 2 y 3 del notebook.
 import numpy as np
 import pandas as pd
+from python_calamine import CalamineWorkbook
 
 COLUMNAS = ["Fecha", "Movimiento", "Código", "Insumo", "Cant."]
+NECESARIAS = ["Fecha", "Movimiento", "Código", "Cant."]   # "Datos Mov." (texto libre) nunca se lee
 
 # Cada tipo de movimiento se agrupa según su significado para el negocio (sección 3.1)
 TIPO_MOVIMIENTO = {
@@ -37,30 +39,45 @@ TIPO_MOVIMIENTO = {
 TIPOS_CONSUMO = ["Consumo", "Devolución o anulación"]
 
 
-def _con_encabezado(df):
-    # Si el reporte trae encabezados de página antes de la tabla,
-    # se busca la fila de títulos y se la usa como nombres de columna.
-    df.columns = df.columns.astype(str).str.strip()
-    if set(COLUMNAS).issubset(df.columns):
-        return df
-    for i in range(min(len(df), 50)):
-        fila = df.iloc[i].astype(str).str.strip()
-        if {"Código", "Movimiento"}.issubset(set(fila)):
-            nuevo = df.iloc[i + 1:].copy()
-            nuevo.columns = fila.values
-            return nuevo
-    return None
+def _filas_de_la_hoja(hoja):
+    # Recorre la hoja fila por fila y conserva solo las columnas necesarias.
+    # Si el reporte trae encabezados de página, se saltean hasta la fila de títulos.
+    filas = hoja.iter_rows()
+    posiciones = None
+    for fila in filas:
+        titulos = [str(v).strip() for v in fila]
+        if set(COLUMNAS).issubset(titulos):
+            posiciones = [titulos.index(c) for c in NECESARIAS]
+            break
+    if posiciones is None:
+        return None
+    datos = {c: [] for c in NECESARIAS}
+    for fila in filas:
+        for c, i in zip(NECESARIAS, posiciones):
+            datos[c].append(fila[i] if i < len(fila) else None)
+    return pd.DataFrame(datos)
+
+
+def hojas_a_leer(nombres):
+    # Algunos reportes traen, además de las hojas por tipo de movimiento, una hoja
+    # "Unificado" con todos los movimientos juntos: en ese caso se lee solo esa,
+    # para no contar dos veces el mismo movimiento.
+    unificadas = [n for n in nombres if n.strip().lower() == "unificado"]
+    return unificadas or list(nombres)
 
 
 def consumo_de_un_reporte(archivo):
-    # Lee todas las hojas de un reporte y devuelve el consumo neto por insumo y mes.
-    libro = pd.ExcelFile(archivo, engine="calamine")
+    # Lee un reporte de movimientos (Excel) y devuelve el consumo neto por insumo y mes.
+    if hasattr(archivo, "read"):
+        libro = CalamineWorkbook.from_filelike(archivo)
+    else:
+        libro = CalamineWorkbook.from_path(str(archivo))
     partes = []
-    for hoja in libro.sheet_names:
-        df = _con_encabezado(libro.parse(hoja))
-        if df is None or not set(COLUMNAS).issubset(df.columns):
-            continue
-        partes.append(df[COLUMNAS])
+    for nombre in hojas_a_leer(libro.sheet_names):
+        df = _filas_de_la_hoja(libro.get_sheet_by_name(nombre))
+        if df is not None:
+            partes.append(df)
+    libro.close()
     if not partes:
         raise ValueError("no se encontraron las columnas Fecha, Movimiento, Código, Insumo y Cant.")
     mov = pd.concat(partes, ignore_index=True)
@@ -68,7 +85,7 @@ def consumo_de_un_reporte(archivo):
 
     mov["Movimiento"] = mov["Movimiento"].astype(str).str.strip()
     mov["Tipo"] = mov["Movimiento"].map(TIPO_MOVIMIENTO)
-    sin_clasificar = sorted(mov.loc[mov["Tipo"].isna(), "Movimiento"].unique())
+    sin_clasificar = sorted(set(mov.loc[mov["Tipo"].isna(), "Movimiento"]) - {"", "None", "nan"})
 
     mov["Fecha"] = pd.to_datetime(mov["Fecha"], dayfirst=True, errors="coerce")
     mov["Código"] = pd.to_numeric(mov["Código"], errors="coerce")
