@@ -1,6 +1,8 @@
 
-# Uso: python predecir_lote.py --historial historial.csv --mes 2026-01 --modelo model
-#                              --salida pronostico.xlsx --bitacora bitacora_predicciones.csv
+# Uso: python predecir_lote.py --historial historial.csv --mes 2026-01 --salida pronostico.xlsx
+#  o, desde los reportes del sistema:
+#      python predecir_lote.py --reportes "MOVIMIENTOS 2025.xlsx" "MOVIMIENTOS 2026.xlsx"
+#                              --mes 2026-07 --salida pronostico.xlsx --guardar-historial historial.csv
 import argparse, os, sys, time
 from datetime import datetime
 import numpy as np
@@ -9,6 +11,9 @@ import mlflow.pyfunc
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from modelo_consumo import filas_para_predecir, ENTRADAS_MODELO
+from preparacion import consumo_de_un_reporte, armar_historial
+
+CARPETA = os.path.dirname(os.path.abspath(__file__))
 
 
 def agregar(fila, ruta):
@@ -17,7 +22,10 @@ def agregar(fila, ruta):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--historial", required=True)
+    origen = p.add_mutually_exclusive_group(required=True)
+    origen.add_argument("--historial", help="CSV con el historial de consumo mensual")
+    origen.add_argument("--reportes", nargs="+", help="Excel de movimientos del sistema (uno por año)")
+    p.add_argument("--guardar-historial", help="CSV donde guardar el historial armado desde los reportes")
     p.add_argument("--mes", required=True)
     p.add_argument("--modelo", default="model")
     p.add_argument("--salida", required=True)
@@ -25,7 +33,20 @@ def main():
     a = p.parse_args()
 
     inicio = time.time()
-    historial = pd.read_csv(a.historial)
+    if a.historial:
+        historial = pd.read_csv(a.historial)
+    else:
+        consumos, infos = [], {}
+        for ruta in a.reportes:
+            mensual, info = consumo_de_un_reporte(ruta)
+            consumos.append(mensual)
+            infos[os.path.basename(ruta)] = info
+        insumos_modelo = pd.read_csv(os.path.join(CARPETA, "insumos_modelo.csv"))
+        historial, avisos = armar_historial(consumos, infos, insumos_modelo)
+        for aviso in avisos:
+            print("AVISO:", aviso)
+        if a.guardar_historial:
+            historial.to_csv(a.guardar_historial, index=False)
     lote = filas_para_predecir(historial, a.mes)
     modelo = mlflow.pyfunc.load_model(a.modelo)
     version = (modelo.metadata.metadata or {}).get("version", "?")
